@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Results</h2>
+<video width="480" controls>
+  <source src="{{ url_for('output_file', filename=video_file) }}" type="video/mp4">
+</video>
+<h3>Predictions:</h3>
+<ul>
+  {% for p in predictions %}
+  <li>{{ loop.index }}. {{ p.class }} ({{ "%.2f"|format(p.confidence) }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}

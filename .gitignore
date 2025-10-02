@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pkl
+*.log
+
+# Virtual environment
+.venv/
+env/
+venv/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+*.ipynb
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Flask uploads/outputs
+uploads/
+outputs/
+
+# Model files (large, binary)
+models/*.h5
+models/*.keras
+models/*_savedmodel/
+models/*.pb
+models/variables/
+
+# Environment configs
+*.env
+.env.*
+
+# Cache
+*.cache
+*.tmp
+
+# Distribution / build
+build/
+dist/
+*.egg-info/
