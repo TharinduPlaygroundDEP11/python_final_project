@@ -1,13 +1,43 @@
-{% extends "base.html" %}
-{% block content %}
-<h2>Results</h2>
-<video width="480" controls>
-  <source src="{{ url_for('output_file', filename=video_file) }}" type="video/mp4">
-</video>
-<h3>Predictions:</h3>
-<ul>
-  {% for p in predictions %}
-  <li>{{ loop.index }}. {{ p.class }} ({{ "%.2f"|format(p.confidence) }})</li>
-  {% endfor %}
-</ul>
-{% endblock %}
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Prediction Result</title>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+      .card { border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.5rem; }
+      img { max-width: 100%; border-radius: 8px; border: 1px solid #eee; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: .5rem; border-bottom: 1px solid #eee; text-align: left; }
+      .pred { font-size: 1.25rem; font-weight: bold; }
+      a.button { display: inline-block; margin-top: .8rem; padding: .6rem 1rem; background: #2d6cdf; color: #fff; text-decoration: none; border-radius: 6px; }
+      a.button:hover { background: #1f56b7; }
+    </style>
+  </head>
+  <body>
+    <h1>Prediction Result</h1>
+    <div class="grid">
+      <div class="card">
+        <h3>Uploaded Image</h3>
+        <img src="{{ url_for('uploaded_file', filename=image_file) }}" alt="uploaded image" />
+        <p><a class="button" href="{{ url_for('upload_file') }}">Predict another</a></p>
+      </div>
+      <div class="card">
+        <h3>Model Output</h3>
+        <p class="pred">Predicted Class: {{ pred_class }}</p>
+        <table>
+          <thead>
+            <tr><th>Class</th><th>Probability</th></tr>
+          </thead>
+          <tbody>
+            {% for name, p in probs.items() %}
+            <tr><td>{{ name }}</td><td>{{ "%.4f"|format(p) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p><a href="{{ url_for('index') }}">← Home</a></p>
+      </div>
+    </div>
+  </body>
+</html>

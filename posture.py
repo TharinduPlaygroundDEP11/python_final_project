@@ -2,54 +2,58 @@ import os
 import cv2
 import numpy as np
 import tensorflow as tf
+from tensorflow.keras.applications.mobilenet_v3 import preprocess_input  # ✅ match training
 
-# Load model once at startup
-MODEL_PATH = os.path.join("models", "posture_model_v1.h5")
-model = tf.keras.models.load_model(MODEL_PATH)
+# -----------------------------
+# Model + classes
+# -----------------------------
+# Put your trained file here (.keras or .h5 created by your training notebook)
+MODEL_PATH = os.path.join("models", "posture_mnetv3.keras")   # or posture_mnetv3.keras
 
-# Define class names (must match training order)
+# Must match training order exactly
 CLASS_NAMES = ["Arm_Raise", "Knee_Extension", "Squats"]
 
+# Input size used for training
 IMG_SIZE = (224, 224)
 
-def preprocess_frame(frame):
-    img = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    img = cv2.resize(img, IMG_SIZE)
-    img = img.astype(np.float32)
-    img = tf.keras.applications.efficientnet.preprocess_input(img)
-    return np.expand_dims(img, axis=0)
+# -----------------------------
+# Load model once at import
+# -----------------------------
+model = tf.keras.models.load_model(MODEL_PATH, compile=False)
+try:
+    print("Loaded model:", MODEL_PATH)
+    print("Input shape:", model.input_shape, "| Output shape:", model.output_shape)
+except Exception:
+    pass
 
-def predict_video(video_path, save_path=None):
-    cap = cv2.VideoCapture(video_path)
-    predictions = []
+# -----------------------------
+# Utilities
+# -----------------------------
+def _load_rgb(path):
+    img = cv2.imread(path)
+    if img is None:
+        raise ValueError(f"Failed to read image: {path}")
+    return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    out = None
-    if save_path:
-        out = cv2.VideoWriter(save_path, fourcc, fps, (w, h))
+def _preprocess_image(img_rgb):
+    img = cv2.resize(img_rgb, IMG_SIZE, interpolation=cv2.INTER_AREA)
+    x = img.astype(np.float32)
+    x = preprocess_input(x)      # ✅ MobileNetV3 preprocessing
+    x = np.expand_dims(x, axis=0)
+    return x
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        inp = preprocess_frame(frame)
-        probs = model.predict(inp, verbose=0)[0]
-        pred_idx = int(np.argmax(probs))
-        label = CLASS_NAMES[pred_idx]
-        conf = probs[pred_idx]
-
-        predictions.append({"class": label, "confidence": float(conf)})
-
-        if out:
-            cv2.putText(frame, f"{label} ({conf:.2f})", (20, 40),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0,255,0), 2)
-            out.write(frame)
-
-    cap.release()
-    if out:
-        out.release()
-
-    return predictions
+# -----------------------------
+# Public: predict on single image path
+# -----------------------------
+def predict_image(image_path: str):
+    """
+    Returns: {"pred_class": str, "probs": {class_name: prob, ...}}
+    """
+    img_rgb = _load_rgb(image_path)
+    x = _preprocess_image(img_rgb)
+    probs = model.predict(x, verbose=0)[0]  # (C,)
+    pred_idx = int(np.argmax(probs))
+    return {
+        "pred_class": CLASS_NAMES[pred_idx],
+        "probs": {CLASS_NAMES[i]: float(probs[i]) for i in range(len(CLASS_NAMES))}
+    }
